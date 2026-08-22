@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Titrasi Lab - Advensius Satrio Putra</title>
+    <style>
+        :root {
+            --glass: rgba(255, 255, 255, 0.2);
+            --glass-border: rgba(255, 255, 255, 0.4);
+            --accent: #00f2fe;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+
+        body {
+            height: 100vh;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            color: white;
+        }
+
+        header {
+            padding: 15px; text-align: center; background: var(--glass);
+            backdrop-filter: blur(10px); border-bottom: 1px solid var(--glass-border);
+        }
+
+        .main-lab { display: flex; flex: 1; padding: 20px; gap: 20px; }
+
+        /* Panel Samping */
+        .sidebar {
+            width: 320px; background: var(--glass); backdrop-filter: blur(20px);
+            padding: 20px; border-radius: 20px; border: 1px solid var(--glass-border);
+            display: flex; flex-direction: column; gap: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        h3 { font-size: 1.1rem; border-bottom: 1px solid var(--glass-border); padding-bottom: 5px; }
+
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        select, input[type="range"] {
+            padding: 10px; border-radius: 8px; border: none; background: rgba(255,255,255,0.9);
+            color: #333; font-weight: 500;
+        }
+
+        .status-display {
+            background: rgba(0,0,0,0.2); padding: 15px; border-radius: 15px; text-align: center;
+        }
+        .ph-value { font-size: 2.5rem; font-weight: bold; color: #fff; text-shadow: 0 0 10px rgba(255,255,255,0.5); }
+
+        /* Area Utama */
+        .workbench {
+            flex: 1; position: relative; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+        }
+
+        /* Visual Buret */
+        .burette-stand {
+            width: 15px; height: 450px; background: #eee; position: absolute; left: 45%;
+            transform: translateX(-100px); border-radius: 5px;
+        }
+
+        .burette {
+            width: 30px; height: 380px; border: 2px solid rgba(255,255,255,0.8);
+            background: rgba(255,255,255,0.1); border-radius: 0 0 15px 15px;
+            position: relative; overflow: hidden;
+        }
+        .burette-fill {
+            position: absolute; bottom: 0; width: 100%; background: rgba(255,255,255,0.5);
+            transition: height 0.1s linear;
+        }
+
+        .stopcock {
+            width: 50px; height: 15px; background: #444; margin: 5px auto;
+            border-radius: 5px; cursor: pointer; position: relative;
+        }
+
+        /* Visual Erlenmeyer */
+        .erlenmeyer {
+            width: 160px; height: 200px; margin-top: 60px; position: relative;
+            clip-path: polygon(35% 0%, 65% 0%, 100% 100%, 0% 100%);
+            background: rgba(255,255,255,0.2); border: 2px solid white;
+        }
+        .liquid {
+            position: absolute; bottom: 0; width: 100%; height: 35%;
+            background: rgba(255,255,255,0.4); transition: 0.5s;
+        }
+
+        .drop {
+            position: absolute; width: 6px; height: 10px; background: white;
+            border-radius: 50%; top: 410px; display: none;
+            animation: fall 0.6s infinite linear;
+        }
+
+        @keyframes fall {
+            from { transform: translateY(0); opacity: 1; }
+            to { transform: translateY(100px); opacity: 0; }
+        }
+
+        footer {
+            padding: 10px; text-align: center; background: rgba(0,0,0,0.15);
+            backdrop-filter: blur(5px); font-size: 0.8rem;
+        }
+
+        .btn-reset {
+            background: #ff5e57; color: white; border: none; padding: 12px;
+            border-radius: 10px; cursor: pointer; font-weight: bold; transition: 0.3s;
+        }
+        .btn-reset:hover { background: #ff3b30; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🧪 Virtual Lab: Multi-Indicator Titration</h1>
+        <p>Penerbit: <strong>Advensius Satrio Putra</strong></p>
+    </header>
+
+    <div class="main-lab">
+        <div class="sidebar">
+            <h3>Konfigurasi Lab</h3>
+            
+            <div class="form-group">
+                <label>Pilih Titran (Di Buret):</label>
+                <select id="titrantSelect" onchange="resetLab()">
+                    <option value="NaOH">NaOH (Basa Kuat)</option>
+                    <option value="NH3">NH3 (Basa Lemah)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Pilih Analit (Di Erlenmeyer):</label>
+                <select id="analyteSelect" onchange="resetLab()">
+                    <option value="HCl">HCl (Asam Kuat)</option>
+                    <option value="CH3COOH">CH3COOH (Asam Lemah)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Indikator:</label>
+                <select id="indicatorSelect" onchange="updateColor()">
+                    <option value="PP">Fenolftalein (PP)</option>
+                    <option value="MO">Metil Oranye (MO)</option>
+                    <option value="BTB">Bromtimol Biru (BTB)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Kontrol Keran (Stopkok):</label>
+                <input type="range" id="flowRate" min="0" max="100" value="0" oninput="toggleFlow()">
+            </div>
+
+            <div class="status-display">
+                <label>pH Larutan</label>
+                <div id="phVal" class="ph-value">1.00</div>
+            </div>
+
+            <div style="font-size: 0.85rem; line-height: 1.4; opacity: 0.9;">
+                <strong>Volume Titran:</strong> <span id="vAdded">0.00</span> mL<br>
+                <strong>Keterangan:</strong> <span id="desc">Analit bersifat Asam.</span>
+            </div>
+
+            <button class="btn-reset" onclick="resetLab()">Bersihkan & Reset Alat</button>
+        </div>
+
+        <div class="workbench">
+            <div class="burette-stand"></div>
+            <div class="burette">
+                <div id="buretteFill" class="burette-fill" style="height: 80%;"></div>
+            </div>
+            <div class="stopcock" id="stopcock"></div>
+            
+            <div id="drop" class="drop"></div>
+
+            <div class="erlenmeyer">
+                <div id="liquid" class="liquid"></div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        Digital Chemistry Project &copy; 2024 | Dikembangkan oleh <strong>Advensius Satrio Putra</strong>
+    </footer>
+
+    <script>
+        let vBurette = 50.00;
+        let vAdded = 0.00;
+        let currentPh = 1.00;
+        let interval = null;
+
+        function toggleFlow() {
+            const flow = document.getElementById('flowRate').value;
+            const drop = document.getElementById('drop');
+            if (interval) clearInterval(interval);
+
+            if (flow > 0) {
+                drop.style.display = 'block';
+                let speed = 1000 / (flow / 5);
+                drop.style.animationDuration = (speed/1000) + 's';
+                interval = setInterval(process, speed);
+            } else {
+                drop.style.display = 'none';
+            }
+        }
+
+        function process() {
+            if (vBurette <= 0) {
+                clearInterval(interval);
+                document.getElementById('drop').style.display = 'none';
+                return;
+            }
+
+            vBurette -= 0.05;
+            vAdded += 0.05;
+
+            updateUI();
+            calculatePhLogic();
+        }
+
+        function calculatePhLogic() {
+            const titrant = document.getElementById('titrantSelect').value;
+            const analyte = document.getElementById('analyteSelect').value;
+            const eqPoint = 25.0; // Titik Ekivalen diasumsikan pada 25ml
+
+            // Logika Sederhana Kurva Titrasi
+            if (analyte === "HCl" && titrant === "NaOH") {
+                // Kuat - Kuat
+                if (vAdded < eqPoint) currentPh = 1 + (vAdded/6);
+                else if (vAdded < eqPoint + 0.2) currentPh = 7;
+                else currentPh = 12 + ((vAdded-eqPoint)/10);
+            } 
+            else if (analyte === "CH3COOH" && titrant === "NaOH") {
+                // Lemah - Kuat
+                if (vAdded < eqPoint) currentPh = 3 + Math.log10(vAdded + 0.1);
+                else if (vAdded < eqPoint + 0.2) currentPh = 8.8;
+                else currentPh = 12 + ((vAdded-eqPoint)/10);
+            }
+            else if (analyte === "HCl" && titrant === "NH3") {
+                // Kuat - Lemah
+                if (vAdded < eqPoint) currentPh = 1 + (vAdded/8);
+                else if (vAdded < eqPoint + 0.2) currentPh = 5.2;
+                else currentPh = 9 + Math.log10(vAdded - eqPoint + 1);
+            }
+
+            if(currentPh > 14) currentPh = 14;
+            if(currentPh < 0) currentPh = 0;
+
+            document.getElementById('phVal').innerText = currentPh.toFixed(2);
+            updateColor();
+        }
+
+        function updateColor() {
+            const ind = document.getElementById('indicatorSelect').value;
+            const liq = document.getElementById('liquid');
+            let color = "rgba(255,255,255,0.4)"; // Default bening
+
+            if (ind === "PP") {
+                if (currentPh > 8.3) {
+                    let intensity = Math.min((currentPh - 8.3) * 0.3, 0.8);
+                    color = `rgba(255, 105, 180, ${intensity})`;
+                }
+            } 
+            else if (ind === "MO") {
+                if (currentPh < 3.1) color = "rgba(255, 69, 0, 0.7)"; // Merah
+                else if (currentPh < 4.4) color = "rgba(255, 165, 0, 0.7)"; // Oranye
+                else color = "rgba(255, 255, 0, 0.6)"; // Kuning
+            } 
+            else if (ind === "BTB") {
+                if (currentPh < 6.0) color = "rgba(255, 255, 0, 0.6)"; // Kuning
+                else if (currentPh < 7.6) color = "rgba(0, 255, 0, 0.5)"; // Hijau
+                else color = "rgba(0, 0, 255, 0.5)"; // Biru
+            }
+
+            liq.style.backgroundColor = color;
+        }
+
+        function updateUI() {
+            document.getElementById('vAdded').innerText = vAdded.toFixed(2);
+            document.getElementById('buretteFill').style.height = (vBurette * 2) + "%";
+            document.getElementById('liquid').style.height = (35 + vAdded * 0.5) + "%";
+            
+            const desc = document.getElementById('desc');
+            if (currentPh < 6.5) desc.innerText = "Larutan bersifat ASAM";
+            else if (currentPh > 7.5) desc.innerText = "Larutan bersifat BASA";
+            else desc.innerText = "Larutan bersifat NETRAL (Ekivalen)";
+        }
+
+        function resetLab() {
+            vBurette = 50.00;
+            vAdded = 0.00;
+            const analyte = document.getElementById('analyteSelect').value;
+            currentPh = (analyte === "HCl") ? 1.00 : 3.00;
+            
+            document.getElementById('flowRate').value = 0;
+            toggleFlow();
+            updateUI();
+            updateColor();
+            document.getElementById('phVal').innerText = currentPh.toFixed(2);
+        }
+
+        // Init pertama kali
+        resetLab();
+    </script>
+</body>
+</html>
